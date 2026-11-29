@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IB2cksfwAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAACxEAAAsRAX9kX5EAAASzSURBVHhe7VvNS9NhHNet5dqre3XTTeeUyUSG4Ck38KLiH6AnRysSK5dFWlK2GmVYYEZSEYNAEDroRbp46CLdPHjw7KGwQ4XNXn8ssdA+X1H5+euh/Tx08Ns+8OH5PNMdvs/b9/O8rKiAAgr4J2hubj4eCoV6ZmZmju589H9gcHDQGA6HL0OuglJpaWl6c3OzZPuPnLG1taVpbGx0eb3eJ6hu0Ee7tFqtvYlEQg/NE/Pz80eqq6vbdDrdPKr7gidqtdq3fr//HI0O1PkhGAxe1Wg0ryH3BS4nGmHN5/ONLi4u6lDnBafTOYwG+AgpDF5GCdNhJJlMOqD5IB6PGy0WSx8a4R2qosDl3NDr9ZP0HWg+aG9vtzscjgeQoqCVlBoaGk6h5IXl5eUSm802ArkOigKXM9fS0pKi70DzwdTUlBG9m4ZU0wgSsscAUqgWmhfsdvvF4uLiLKQocDnX3W739e7ubgs0H5D783g8fZASKApcznUYqJG5uTle06Gzs9MOK3wP8icoCnyPGC2vsYj2YTrw8gm0JmA6PEGAa6gKg5dRonTa1NTEqxEikYgRGID8BIoC3yMa6mN5eXlqbGyMl0/o6OiwwDIPQeZAYfAyblRWVvKzzUtLS8a6urphSDWNILlcLn5rAu0ITSbTY0hR0Ep+Kysr60fJC0iRB2kEqb6+PjE+Pn4Mmg/IAvv9/gnIvCkSXINPGMpms7zMEqVI9K5q24x9xkOU/IDF7g7S31dIUeBySlgTTrLzCfF43G02m2lNyGubyScEAoETdAyHOh+QbXY6nRcg/zhTVJJsM8sUOTExUQIDlKJeRlUYvIy0JgzAYPHaQNH8pt6FVDMdPrG0zeQTgGeQwsAVlGKxWJzdVnphYcFSVVX1AlKNT1ilUcPueG10dNSB7PASUhS0kqu1tbWnUfIA9WZNTc1zSDUjIOtwOJJsRgDS2xH0/FOSKihFo9HE5OQkj7vH3t5encfj6aIVHlVRwHvE/3x3u9032dw5ZjIZHeYx3TOq8gF2uz3NJnhygljJk5B5D0vQ829YHaD29/e7TCbTI0g1R+hffD5fD6u9AN0JoFdV7QZplMAtGqAPP+g8IBKJqD0PyFmtVnp9wgOUszGUxyHV5PlcMBi8v7KyYoM+/CCvbzAYUpCiYJWUwuHwaTarfTqd1mPfT9dlomCVpBOgKyh5gBwehj09jFC74PWxuRzp6uoyVVRUnIH8DIoClnMD+3w+N0NtbW30hug8Uh09nhQFvEdKh7C3N9jM+enp6WMI6DHsrarbYdjbYbhCHpcgO+8D7kLmTXVarfY9psg1Nvb2oC9EsDg+mJ2dLYXmAQRE7wbzznkiPa+jZ3bQhx90MAF7ewNS1XUXGipFowX68IPsLXrzFqSa+//1aDTK553gzjOYS5CiYJXctrcoeQD21mCz2c5izr9BVRSwnNtvhckbQPMAvP0Agv8AKQpYzpzZbOb3WjwQCNB93l97n4wQ8vx9lr8X2P3FCMzMK1R/gcrg35EnYGNvRYCD07S2tpZjB0d3evuuuL1e71WsEyZo/qBe3jnm+g7+wOJ4m02ePwhisVg0FAqdy2QyPA4wCyigAIYoKvoNNNMPldZkfAgAAAAASUVORK5CYII=">
+    <title>Nav</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 20px 20px;
+        }
+
+        .grid-item {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-top: 50px;
+            text-decoration: none;
+            color: #333;
+            transition: transform 0.3s ease;
+        }
+
+        .grid-item:hover {
+            transform: translateY(-5px);
+        }
+
+        .grid-item img {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            z-index: 1;
+        }
+
+        .grid-item .date-text {
+            position: absolute;
+            top: 42%;
+            left: 49%;
+            transform: translate(-50%, -50%);
+            font-size: 30px;
+            font-weight: bold;
+            color: black;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        @media (max-width: 1600px) {
+            .container {
+                max-width: 75%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                max-width: 100%;
+                padding: 20px 10px;
+            }
+
+            .grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 30px 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="grid" id="grid-container">
+            <!-- 這裡會通過 JavaScript 動態生成 grid-item -->
+        </div>
+    </div>
+    <script src="sites.js"></script>
+    <script>
+        const sites = window.NAV_SITES || [];
+
+        const gridContainer = document.getElementById("grid-container");
+
+        function getFavicon(url) {
+            return `https://www.google.com/s2/favicons?domain=${url}&sz=128`;
+        }
+
+        function createGridItem(site) {
+            const anchor = document.createElement("a");
+            anchor.href = site.href;
+            anchor.className = "grid-item";
+            anchor.target = "_blank";
+
+            const img = document.createElement("img");
+            img.alt = site.label;
+
+            const span = document.createElement("span");
+            span.textContent = site.label;
+
+            anchor.appendChild(img);
+            anchor.appendChild(span);
+
+            const imgChecker = new Image();
+            imgChecker.src = site.img || getFavicon(new URL(site.href).hostname);
+
+            imgChecker.onload = () => img.src = imgChecker.src;
+            imgChecker.onerror = () => img.src = getFavicon(new URL(site.href).hostname);
+
+            return anchor;
+        }
+
+        const fragment = document.createDocumentFragment();
+        sites.forEach(site => fragment.appendChild(createGridItem(site)));
+        gridContainer.appendChild(fragment);
+
+        // 加入日期
+        const today = new Date().getDate();
+        const dateText = document.createElement("span");
+        dateText.className = "date-text";
+        dateText.textContent = today;
+
+        const firstGridItem = gridContainer.querySelector(".grid-item");
+        if (firstGridItem) firstGridItem.appendChild(dateText);
+    </script>
+</body>
+
+</html>

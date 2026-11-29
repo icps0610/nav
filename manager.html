@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nav 捷徑管理員</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --panel-bg: #1e1e1e;
+            --card-bg: #252526;
+            --card-border: #333333;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --accent: #4caf50;
+            --accent-hover: #45a049;
+            --primary: #2196F3;
+            --primary-hover: #1976D2;
+            --danger: #f44336;
+            --danger-hover: #d32f2f;
+            --border: #333;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container { width: 100%; max-width: 1400px; }
+
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 15px; margin-bottom: 20px; padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+        .header h1 { margin: 0; font-size: 1.6rem; color: #fff; }
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+            border-radius: 12px; font-size: 0.8rem; background: #2a2a2a; color: var(--text-secondary);
+        }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #888; }
+        .status-dot.on { background: var(--accent); }
+        .status-dot.dirty { background: #ff9800; }
+
+        .toolbar {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+            gap: 12px; margin-bottom: 20px; background: var(--panel-bg);
+            padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border);
+        }
+        .toolbar-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .search-input {
+            background: #141414; border: 1px solid #444; color: #fff; padding: 8px 14px;
+            border-radius: 6px; font-size: 0.9rem; width: 260px; outline: none;
+        }
+        .search-input:focus { border-color: var(--primary); }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px;
+            border-radius: 6px; font-weight: 600; font-size: 0.9rem; border: none;
+            cursor: pointer; transition: all 0.2s; color: white;
+        }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-success { background: var(--accent); }
+        .btn-success:hover:not(:disabled) { background: var(--accent-hover); }
+        .btn-primary { background: var(--primary); }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+        .btn-danger { background: var(--danger); }
+        .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
+        .btn-secondary { background: #333; color: #ddd; border: 1px solid #444; }
+        .btn-secondary:hover:not(:disabled) { background: #444; color: #fff; }
+        .btn-sm { padding: 4px 8px; font-size: 0.8rem; border-radius: 4px; }
+
+        .notice-banner {
+            background: #1a2733; border: 1px solid #204b73; color: #b8dcff;
+            padding: 10px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.88rem;
+        }
+
+        /* 與 nav 相同：固定每排 6 個 */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 14px; margin-bottom: 40px;
+        }
+        @media (max-width: 768px) {
+            .grid-container { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .search-input { width: 100%; }
+        }
+
+        .row-header {
+            grid-column: 1 / -1; color: #ff9800; font-weight: 600; font-size: 0.85rem;
+            border-bottom: 1px dashed #444; padding: 6px 2px 4px; margin-top: 6px;
+        }
+        .row-header:first-child { margin-top: 0; }
+
+        .item-card {
+            background-color: var(--card-bg); border: 1px solid var(--card-border);
+            border-radius: 8px; padding: 12px 8px; display: flex; flex-direction: column;
+            align-items: center; gap: 8px; text-align: center; min-width: 0;
+            transition: transform 0.15s, border-color 0.15s, opacity 0.15s, box-shadow 0.15s;
+            cursor: grab;
+        }
+        .item-card.no-drag { cursor: default; }
+        .item-card:hover { border-color: #555; }
+        .item-card.dragging { opacity: 0.35; border: 2px dashed var(--primary); transform: scale(0.98); }
+        .item-card.drag-over {
+            border: 2px solid var(--accent); box-shadow: 0 0 14px rgba(76,175,80,0.45); transform: translateY(-3px);
+        }
+
+        .site-icon {
+            width: 48px; height: 48px; border-radius: 10px; flex-shrink: 0;
+            background: #fff; object-fit: cover; box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            pointer-events: none;
+        }
+        .site-label {
+            font-size: 0.95rem; color: var(--accent); font-weight: 600; width: 100%;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .site-href {
+            font-size: 0.75rem; color: var(--text-secondary); width: 100%;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .site-href a { color: inherit; }
+        .card-actions { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; cursor: auto; }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex;
+            justify-content: center; align-items: center; z-index: 1000;
+            backdrop-filter: blur(2px); opacity: 0; visibility: hidden; transition: all 0.2s ease;
+        }
+        .modal-overlay.open { opacity: 1; visibility: visible; }
+        .modal-dialog {
+            background: var(--panel-bg); border: 1px solid #444; border-radius: 10px;
+            width: 90%; max-width: 640px; max-height: 90vh; overflow-y: auto; padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 16px;
+        }
+        .modal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border); padding-bottom: 12px;
+        }
+        .modal-header h2 { margin: 0; font-size: 1.3rem; color: #fff; }
+        .close-btn { background: transparent; border: none; color: #aaa; font-size: 1.5rem; cursor: pointer; }
+        .close-btn:hover { color: #fff; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-label { font-size: 0.9rem; font-weight: 600; color: #ddd; }
+        .form-hint { font-size: 0.8rem; color: #888; }
+        .form-input {
+            background: #141414; border: 1px solid #444; color: #fff; padding: 10px 12px;
+            border-radius: 6px; font-size: 0.95rem; outline: none; width: 100%;
+        }
+        .form-input:focus { border-color: var(--primary); }
+        .img-row { display: flex; align-items: center; gap: 10px; }
+        .modal-footer {
+            display: flex; justify-content: flex-end; gap: 10px;
+            border-top: 1px solid var(--border); padding-top: 16px;
+        }
+
+        .toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: #333; color: white; padding: 10px 20px; border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3); transition: transform 0.3s ease;
+            z-index: 2000; pointer-events: none; font-size: 0.9rem;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.success { background: #2e7d32; }
+        .toast.error { background: #c62828; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Nav 捷徑管理員</h1>
+            <div class="toolbar-group">
+                <button class="btn btn-success" id="btnSaveAll" onclick="saveAllChanges()">💾 儲存 sites.js</button>
+            </div>
+        </header>
+
+        <div class="toolbar">
+            <div class="toolbar-group">
+                <button class="btn btn-primary" onclick="openEditModal(-1)" id="btnAdd">➕ 新增捷徑</button>
+                <input type="text" id="searchInput" class="search-input" placeholder="🔍 搜尋名稱或網址..." oninput="renderItems()">
+                <span id="countBadge" style="font-size:0.85rem;color:var(--text-secondary);white-space:nowrap;"></span>
+            </div>
+        </div>
+
+        <div class="grid-container" id="cardsContainer"></div>
+    </div>
+
+    <!-- 捷徑編輯 Modal -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h2 id="modalTitle">新增捷徑</h2>
+                <button class="close-btn" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="inputLabel">名稱 (label)</label>
+                <input type="text" id="inputLabel" class="form-input" placeholder="顯示名稱">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="inputHref">網址 (href)</label>
+                <input type="text" id="inputHref" class="form-input" placeholder="https://example.com/">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="inputImg">圖示 (img，可留空)</label>
+                <div class="form-hint">留空時，nav 會自動使用該網站的 favicon。可貼上圖片網址、data:image 字串，或選擇圖片檔（會縮成 128×128 PNG）。</div>
+                <div class="img-row">
+                    <img id="imgPreview" class="site-icon" alt="">
+                    <input type="text" id="inputImg" class="form-input" placeholder="（留空使用 favicon）" oninput="updateImgPreview()">
+                </div>
+                <div class="img-row">
+                    <input type="file" id="inputImgFile" accept="image/*" onchange="loadImageFile(this)">
+                    <button class="btn btn-secondary btn-sm" type="button" onclick="clearImg()">清除圖示</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeEditModal()">取消</button>
+                <button class="btn btn-primary" onclick="submitEditForm()">確認儲存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="sites.js"></script>
+    <script>
+        // ===== 儲存目標：sites.js（與 manager.html 同資料夾） =====
+        const TARGET_NAME = 'sites.js';
+        const PER_ROW = 6;
+        // 記住的檔案位置依 manager.html 所在資料夾區分：資料夾搬移後不會沿用舊路徑的 sites.js
+        const HANDLE_KEY = 'sitesFileHandle:' + decodeURIComponent(location.pathname.replace(/[^/]*$/, ''));
+        const LEGACY_HANDLE_KEY = 'sitesFileHandle';   // 舊版未區分資料夾的 key，載入時清除
+
+        // 1 → 一、12 → 十二、25 → 二十五
+        function toChineseNum(n) {
+            const d = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+            if (n < 10) return d[n];
+            if (n < 20) return '十' + (n % 10 ? d[n % 10] : '');
+            if (n < 100) return d[Math.floor(n / 10)] + '十' + (n % 10 ? d[n % 10] : '');
+            return String(n);
+        }
+        const rowName = (r) => '第' + toChineseNum(r + 1) + '排';
+
+        // 捷徑陣列 → sites.js 內容（每 6 個加一行 // 第N排 註解）
+        function buildSitesJs(list) {
+            const J = (s) => JSON.stringify(s);
+            const lines = ['window.NAV_SITES = ['];
+            list.forEach((it, i) => {
+                if (i > 0 && i % PER_ROW === 0) {
+                    lines.push('');
+                    lines.push('    // ' + rowName(i / PER_ROW));
+                }
+                lines.push('    {');
+                lines.push('        label: ' + J(it.label) + ',');
+                lines.push('        href: ' + J(it.href) + ',');
+                if (it.img !== undefined) lines.push('        img: ' + J(it.img) + ',');
+                lines.push('    }' + (i === list.length - 1 ? '' : ','));
+            });
+            lines.push('];');
+            return lines.join('\n') + '\n';
+        }
+
+        // ===== 狀態 =====
+        let items = Array.isArray(window.NAV_SITES)
+            ? window.NAV_SITES.map(s => {
+                const it = { label: String(s.label ?? ''), href: String(s.href ?? '') };
+                if (s.img !== undefined) it.img = String(s.img);
+                return it;
+            })
+            : [];
+        const loaded = items.length > 0;
+        let baselineKey = dataKey(items);   // 本頁載入時（或上次儲存後）sites.js 的資料指紋
+        let fileHandle = null;
+        let currentEditIndex = -1;
+        let draggedIndex = null;
+        let editImgHadValue = false;
+
+        const $ = (id) => document.getElementById(id);
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            renderItems();
+            if (!loaded) {
+                showToast('sites.js 未載入；請勿儲存空清單。', 'error');
+                $('btnSaveAll').disabled = true;
+                $('btnAdd').disabled = true;
+                return;
+            }
+            try {
+                await deleteHandleFromDB(LEGACY_HANDLE_KEY);
+                const saved = await getHandleFromDB(HANDLE_KEY);
+                if (saved && saved.name === TARGET_NAME) fileHandle = saved;
+                console.info('[nav] 檔案位置 key：', HANDLE_KEY, fileHandle ? '（已還原）' : '（尚未記住，第一次儲存需選擇 sites.js）');
+            } catch (e) {
+                console.warn('無法還原已記住的檔案位置：', e);
+            }
+        });
+
+        // 已記住的檔案若權限變成「詢問」，需重新授權（必須由點擊等使用者操作觸發）
+        async function ensurePermission(handle) {
+            if (!handle.queryPermission) return;
+            if ((await handle.queryPermission({ mode: 'readwrite' })) === 'granted') return;
+            const p = await handle.requestPermission({ mode: 'readwrite' });
+            if (p !== 'granted') throw new Error('未取得寫入權限');
+        }
+
+        // ===== 儲存 =====
+        async function saveAllChanges() {
+            if (!items.length) { showToast('捷徑清單為空，已取消儲存。', 'error'); return; }
+            const source = buildSitesJs(items);
+            try {
+                if (fileHandle) {
+                    try {
+                        await ensurePermission(fileHandle);
+                        await writeTo(fileHandle, source);
+                        return;
+                    } catch (e) {
+                        if (e.name !== 'NotFoundError') throw e;
+                        // 記住的 sites.js 已不存在（資料夾搬移、改名或刪除）→ 清除，改為重新選擇
+                        console.warn('[nav] 記住的 sites.js 已不存在，改為重新選擇：', e);
+                        fileHandle = null;
+                        await deleteHandleFromDB(HANDLE_KEY);
+                        showToast('找不到先前記住的 sites.js，請重新選擇', 'error');
+                    }
+                }
+                if ('showSaveFilePicker' in window) {
+                    const handle = await window.showSaveFilePicker({
+                        id: 'nav_sites_js', suggestedName: TARGET_NAME,
+                        types: [{ description: 'JavaScript 檔案', accept: { 'text/javascript': ['.js'] } }]
+                    });
+                    if (handle.name !== TARGET_NAME) throw new Error('請選擇 nav 資料夾中的 sites.js');
+                    // 寫入成功（內容檢查通過）才記住位置，避免選錯的檔案被永久記住
+                    if (await writeTo(handle, source)) {
+                        fileHandle = handle;
+                        await saveHandleToDB(HANDLE_KEY, handle);
+                    }
+                    return;
+                }
+                const blob = new Blob([source], { type: 'text/javascript;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = TARGET_NAME; a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 2000);
+                showToast('已下載 sites.js，請放回 nav 資料夾覆蓋原檔。', 'success');
+            } catch (e) {
+                if (e.name === 'AbortError') return;   // 使用者取消選擇檔案
+                console.error('[nav] 儲存失敗：', e);
+                if (e.name === 'SecurityError' || e.name === 'NotAllowedError') {
+                    // 拖曳、刪除確認後等情況可能已超過使用者操作的有效時間，瀏覽器不允許跳出授權或選檔視窗
+                    showToast('需要重新授權，請按右上角「💾 儲存 sites.js」', 'error');
+                } else {
+                    showToast('儲存失敗：' + e.message, 'error');
+                }
+            }
+        }
+
+        // 寫入前檢查：檔案內容若已和本頁載入時不同（被外部修改），停止寫入，避免舊資料覆蓋新檔案
+        // 回傳 true 表示已寫入
+        async function writeTo(handle, source) {
+            const current = await (await handle.getFile()).text();
+            if (current.trim() && dataKey(parseSitesJs(current)) !== baselineKey) {
+                console.warn('[nav] 目標 sites.js 內容與本頁載入時不同，取消寫入');
+                showToast('sites.js 內容與本頁載入時不同，已取消儲存', 'error');
+                if (confirm('目標 sites.js 與本頁載入時的內容不同（可能選到其他資料夾的 sites.js，或檔案已被其他程式修改）。\n為避免覆蓋，本次未儲存。\n\n要重新載入最新的 sites.js 嗎？（本頁尚未儲存的修改會遺失）')) {
+                    location.reload();
+                }
+                return false;
+            }
+            const w = await handle.createWritable();
+            await w.write(source);
+            await w.close();
+            baselineKey = dataKey(items);
+            showToast('已儲存 sites.js', 'success');
+            return true;
+        }
+
+        function parseSitesJs(text) {
+            try {
+                const w = {};
+                new Function('window', text)(w);
+                return Array.isArray(w.NAV_SITES) ? w.NAV_SITES : null;
+            } catch (e) {
+                console.warn('sites.js 解析失敗：', e);
+                return null;
+            }
+        }
+
+        // 只比較資料內容，不受換行字元（CRLF/LF）或排版影響
+        function dataKey(list) {
+            if (!Array.isArray(list)) return 'INVALID';
+            return JSON.stringify(list.map(s => [String(s.label ?? ''), String(s.href ?? ''), s.img === undefined ? null : String(s.img)]));
+        }
+
+        // ===== 渲染 =====
+        function faviconOf(href) {
+            try { return 'https://www.google.com/s2/favicons?domain=' + new URL(href).hostname + '&sz=128'; }
+            catch (e) { return ''; }
+        }
+
+        function btn(cls, text, title, onclick) {
+            const b = document.createElement('button');
+            b.className = 'btn ' + cls + ' btn-sm';
+            b.innerText = text; b.title = title; b.onclick = onclick;
+            return b;
+        }
+
+        function renderItems() {
+            const container = $('cardsContainer');
+            container.innerHTML = '';
+            const kw = $('searchInput').value.trim().toLowerCase();
+            let visible = 0;
+
+            items.forEach((it, index) => {
+                if (kw && !it.label.toLowerCase().includes(kw) && !it.href.toLowerCase().includes(kw)) return;
+                visible++;
+
+                // 未搜尋時，每 6 個顯示一個排名稱（與 nav 實際畫面一致）
+                if (!kw && index % PER_ROW === 0) {
+                    const rh = document.createElement('div');
+                    rh.className = 'row-header';
+                    rh.innerText = rowName(index / PER_ROW);
+                    container.appendChild(rh);
+                }
+
+                const card = document.createElement('div');
+                card.className = 'item-card' + (kw ? ' no-drag' : '');
+                card.draggable = !kw;
+                card.title = kw ? '清除搜尋後才能拖曳排序' : '按住可拖曳調整順序';
+
+                if (!kw) {
+                    card.addEventListener('dragstart', (e) => {
+                        draggedIndex = index;
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', String(index));
+                        setTimeout(() => card.classList.add('dragging'), 0);
+                    });
+                    card.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        if (draggedIndex !== null && draggedIndex !== index) card.classList.add('drag-over');
+                    });
+                    card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+                    card.addEventListener('drop', async (e) => {
+                        e.preventDefault();
+                        card.classList.remove('drag-over');
+                        if (draggedIndex !== null && draggedIndex !== index) {
+                            const moved = items.splice(draggedIndex, 1)[0];
+                            items.splice(index, 0, moved);
+                            draggedIndex = null;
+                            renderItems();
+                            await saveAllChanges();
+                        }
+                    });
+                    card.addEventListener('dragend', () => {
+                        card.classList.remove('dragging');
+                        document.querySelectorAll('.item-card').forEach(c => c.classList.remove('drag-over'));
+                        draggedIndex = null;
+                    });
+                }
+
+                const img = document.createElement('img');
+                img.className = 'site-icon'; img.alt = '';
+                const fav = faviconOf(it.href);
+                img.src = it.img || fav;
+                img.onerror = () => { if (img.src !== fav) img.src = fav; };
+
+                const lb = document.createElement('div');
+                lb.className = 'site-label'; lb.innerText = it.label; lb.title = it.label;
+
+                const hr = document.createElement('div');
+                hr.className = 'site-href';
+                const a = document.createElement('a');
+                a.href = it.href; a.target = '_blank'; a.rel = 'noopener'; a.draggable = false;
+                a.innerText = it.href; a.title = it.href;
+                hr.appendChild(a);
+
+                const actions = document.createElement('div');
+                actions.className = 'card-actions';
+                actions.appendChild(btn('btn-primary', '編輯', '編輯', () => openEditModal(index)));
+                actions.appendChild(btn('btn-danger', '刪除', '刪除', () => deleteItem(index)));
+
+                card.appendChild(img);
+                card.appendChild(lb);
+                card.appendChild(hr);
+                card.appendChild(actions);
+                container.appendChild(card);
+            });
+
+            $('countBadge').innerText = loaded
+                ? `共 ${items.length} 個捷徑，${Math.ceil(items.length / PER_ROW)} 排` + (kw ? ` (篩選出 ${visible} 個)` : '')
+                : '';
+        }
+
+        async function deleteItem(index) {
+            if (confirm(`確定要刪除「${items[index].label}」嗎？`)) {
+                items.splice(index, 1);
+                renderItems();
+                await saveAllChanges();
+            }
+        }
+
+        // ===== 捷徑 Modal =====
+        function openEditModal(index) {
+            currentEditIndex = index;
+            const it = index >= 0 ? items[index] : null;
+            $('modalTitle').innerText = it ? '編輯捷徑' : '新增捷徑';
+            $('inputLabel').value = it ? it.label : '';
+            $('inputHref').value = it ? it.href : '';
+            $('inputImg').value = it && it.img ? it.img : '';
+            $('inputImgFile').value = '';
+            editImgHadValue = !!(it && it.img !== undefined);
+            updateImgPreview();
+            $('editModal').classList.add('open');
+            setTimeout(() => $('inputLabel').focus(), 50);
+        }
+
+        function closeEditModal() {
+            $('editModal').classList.remove('open');
+            currentEditIndex = -1;
+        }
+
+        function updateImgPreview() {
+            const v = $('inputImg').value.trim();
+            $('imgPreview').src = v || faviconOf($('inputHref').value.trim());
+        }
+
+        function clearImg() {
+            $('inputImg').value = '';
+            $('inputImgFile').value = '';
+            updateImgPreview();
+        }
+
+        function loadImageFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            const image = new Image();
+            image.onload = () => {
+                const size = 128;
+                const canvas = document.createElement('canvas');
+                canvas.width = size; canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                const scale = Math.min(size / image.width, size / image.height);
+                const w = image.width * scale, h = image.height * scale;
+                ctx.drawImage(image, (size - w) / 2, (size - h) / 2, w, h);
+                $('inputImg').value = canvas.toDataURL('image/png');
+                updateImgPreview();
+                URL.revokeObjectURL(url);
+            };
+            image.onerror = () => { showToast('無法讀取圖片', 'error'); URL.revokeObjectURL(url); };
+            image.src = url;
+        }
+
+        async function submitEditForm() {
+            const label = $('inputLabel').value.trim();
+            const href = $('inputHref').value.trim();
+            const img = $('inputImg').value.trim();
+            if (!label) { alert('請輸入名稱！'); $('inputLabel').focus(); return; }
+            try { new URL(href); } catch (e) { alert('請輸入完整網址（含 http:// 或 https://）！'); $('inputHref').focus(); return; }
+
+            const item = { label, href };
+            if (img || editImgHadValue) item.img = img;
+
+            if (currentEditIndex >= 0) items[currentEditIndex] = item;
+            else items.push(item);
+
+            closeEditModal();
+            renderItems();
+            await saveAllChanges();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeEditModal();
+            if (e.key === 'Enter' && e.target.classList.contains('form-input') && e.target.type === 'text'
+                && $('editModal').classList.contains('open')) submitEditForm();
+        });
+
+        function showToast(msg, type = 'info') {
+            const t = $('toast');
+            t.innerText = msg;
+            t.className = 'toast show ' + type;
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => { t.className = 'toast'; }, 3000);
+        }
+
+        // ===== IndexedDB：記住 sites.js 的檔案位置，避免每次儲存都重新選擇 =====
+        function getDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open('NavSitesDB', 1);
+                req.onupgradeneeded = (e) => { e.target.result.createObjectStore('handles'); };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+        async function saveHandleToDB(key, handle) {
+            try {
+                const db = await getDB();
+                db.transaction('handles', 'readwrite').objectStore('handles').put(handle, key);
+            } catch (e) {}
+        }
+        async function deleteHandleFromDB(key) {
+            try {
+                const db = await getDB();
+                db.transaction('handles', 'readwrite').objectStore('handles').delete(key);
+            } catch (e) {}
+        }
+        async function getHandleFromDB(key) {
+            try {
+                const db = await getDB();
+                return new Promise((resolve) => {
+                    const req = db.transaction('handles', 'readonly').objectStore('handles').get(key);
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (e) { return null; }
+        }
+    </script>
+</body>
+</html>
